@@ -3,13 +3,13 @@ import { api } from "../api.js"; import { num, fdate, todayPK } from "../format.
 const U = { carton: "carton", kg: "kg", piece: "piece" };
 export default function Rates() {
   const { isOwner } = useAuth(); const toast = useToast(); const [cs, setCs] = useState(null); const [items, setItems] = useState([]); const [cid, setCid] = useState(""); const [rows, setRows] = useState(null); const [set, setSet] = useState(null); const [open, setOpen] = useState(null);
-  useEffect(() => { Promise.all([api("/parties?type=customer"), api("/items")]).then(([c, i]) => { setCs(c); setItems(i); }).catch((e) => toast(e.message, "err")); }, []);
+  useEffect(() => { Promise.all([api("/parties?for=invoice"), api("/items")]).then(([c, i]) => { setCs(c); setItems(i); }).catch((e) => toast(e.message, "err")); }, []);
   const load = () => cid && api("/rates?customer=" + cid).then(setRows).catch((e) => toast(e.message, "err")); useEffect(() => { setRows(null); load(); }, [cid]);
   const act = async (id, what) => { try { await api(`/rates/${id}/${what}`, { method: "POST" }); toast(what === "confirm" ? "Rate confirmed" : "Rate rejected"); load(); } catch (x) { toast(x.message, "err"); } };
   if (!cs) return <Loading />; const cust = cs.find((c) => c.id === cid);
   return <>
     <header className="pagehead"><div><h1>Customer rates</h1><p>Each customer's own rate for the items he buys. Old rates are kept.</p></div></header>
-    <Field label="Customer"><select value={cid} onChange={(e) => setCid(e.target.value)}><option value="">Choose a customer</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+    <Field label="Customer"><select value={cid} onChange={(e) => setCid(e.target.value)}><option value="">Choose a customer, worker or supplier</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
     {!cid ? <Empty title="Pick a customer" text="Their items and rates will show here." /> : !rows ? <Loading /> : items.length === 0 ? <Empty title="No items yet" text="Add items first, then set rates." /> :
       <ul className="plist">{items.map((it) => { const mine = rows.filter((x) => x.item === it._id), cur = mine.find((x) => x.current), pend = mine.filter((x) => x.status === "pending");
         return <li key={it._id}><div className="rowflex"><div><b>{it.name}</b><small>{cur ? <>Rs {num(cur.rate)} per {U[it.unit]} · since {fdate(cur.effectiveFrom)}</> : "No confirmed rate yet"}</small>
