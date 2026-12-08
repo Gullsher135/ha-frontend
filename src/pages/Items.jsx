@@ -21,8 +21,8 @@ export default function Items() {
   return <>
     <header className="pagehead"><div><h1>Items</h1><p>Your product list with units and pieces per carton.</p></div><button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Add item</button></header>
     {rows.length === 0 ? <Empty title="No items yet" text="Add the items you buy and sell. You can change them later." /> :
-      <ul className="plist">{rows.map((i) => <li key={i._id} className={i.active ? "" : "off"}><div className="rowflex"><div><b>{i.name}</b><small>{KINDS[i.kind]} · {i.unit === "carton" ? `Carton of ${i.pcsPerCarton}` : i.unit === "kg" ? "Per kg" : "Per piece"}{!i.active && " · Hidden"}</small></div>
-        <div className="rowact"><button className="icon" onClick={() => setEdit(i)} aria-label={"Edit " + i.name}><Pencil size={17} /></button><button className="btn ghost sm" onClick={() => toggle(i)}>{i.active ? "Hide" : "Show"}</button></div></div></li>)}</ul>}
+      <>{["raw", "product", "b_grade", "waste", "other"].map((k) => { const g = rows.filter((i) => (i.kind || "product") === k); return g.length ? <div key={k}><h3 style={{ margin: "18px 0 6px" }}>{{ raw: "Raw material", product: "Finished products", b_grade: "B-grade goods", waste: "Waste", other: "Other" }[k]}</h3><ul className="plist">{g.map((i) => <li key={i._id} className={i.active ? "" : "off"}><div className="rowflex"><div><b>{i.name}</b><small>{KINDS[i.kind]} · {i.unit === "carton" ? `Carton of ${i.pcsPerCarton}` : i.unit === "kg" ? "Per kg" : "Per piece"}{!i.active && " · Hidden"}</small></div>
+        <div className="rowact"><button className="icon" onClick={() => setEdit(i)} aria-label={"Edit " + i.name}><Pencil size={17} /></button><button className="btn ghost sm" onClick={() => toggle(i)}>{i.active ? "Hide" : "Show"}</button></div></div></li>)}</ul></div> : null; })}</>}
     {edit && <Form item={edit._id ? edit : null} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load(); }} />}
   </>;
 }

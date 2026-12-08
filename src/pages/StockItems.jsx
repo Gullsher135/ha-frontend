@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react"; import { Link } from "react-router-dom"; import { Plus, Pencil, Trash2, ChevronLeft, ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, History, Search } from "lucide-react";
 import { api } from "../api.js"; import { num, rs, todayPK, fdate } from "../format.js"; import { useAuth } from "../auth.jsx"; import { Modal, Field, Empty, Loading, useToast } from "../components/ui.jsx";
 export const CATS = [["jumbo_rolls", "Jumbo rolls"], ["cores", "Cores"], ["plastic", "Plastic / wrappers"], ["finished_cartons", "Finished cartons"], ["other", "Other stock"]];
+// Same rules as the server: which unit counts as kg / pieces, and what the matching Items-list entry is called.
+export const unitKind = (u) => { const s = String(u || "").trim().toLowerCase(); return s === "kg" ? "kg" : ["pc", "pcs", "piece", "pieces"].includes(s) ? "piece" : null; };
+export const itemNameFor = (category, name) => { const pre = { jumbo_rolls: "Jumbo roll", cores: "Core", plastic: "Plastic" }[category]; return pre && !name.toLowerCase().startsWith(pre.toLowerCase()) ? `${pre} ${name}` : name; };
 export const UNITS = ["kg", "pcs", "roll", "bundle", "carton", "bag", "meter"];
 export const UnitList = () => <datalist id="stock-units">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>;
 const STATUS = { ok: ["In stock", "approved"], low: ["Low stock", "pending"], out: ["Out of stock", "cancelled"] };
@@ -9,16 +12,17 @@ const Badge = ({ s }) => <span className={"badge " + STATUS[s][1]} style={s === 
 
 // Add / edit an item. A new item can start with an opening quantity and amount.
 function Form({ item, presetCategory, onClose, onDone }) {
-  const toast = useToast(); const [f, setF] = useState(item ? { category: item.category, name: item.name, unit: item.unit || "", rate: item.rate == null ? "" : String(item.rate), minQty: item.minQty == null ? "" : String(item.minQty), oq: "", oa: "" } : { category: presetCategory || "jumbo_rolls", name: "", unit: "", rate: "", minQty: "", oq: "", oa: "" }); const [busy, setBusy] = useState(false); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const toast = useToast(); const [f, setF] = useState(item ? { category: item.category, name: item.name, unit: item.unit || "", rate: item.rate == null ? "" : String(item.rate), minQty: item.minQty == null ? "" : String(item.minQty), oq: "", oa: "" } : { category: presetCategory || "jumbo_rolls", name: "", unit: "kg", rate: "", minQty: "", oq: "", oa: "", also: true }); const [busy, setBusy] = useState(false); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const save = async (e) => { e.preventDefault(); setBusy(true);
-    try { const body = { category: f.category, name: f.name, unit: f.unit, rate: f.rate === "" ? null : Number(f.rate), minQty: f.minQty === "" ? null : Number(f.minQty), ...(!item && Number(f.oq) > 0 && { opening: { qty: Number(f.oq), amount: Number(f.oa) || 0 } }) };
-      await api(item ? "/stock-items/" + item.id : "/stock-items", { method: item ? "PATCH" : "POST", body }); toast(item ? "Stock item updated" : "Stock item added"); onDone(); } catch (x) { toast(x.message, "err"); } setBusy(false); };
+    try { const body = { category: f.category, name: f.name, unit: f.unit, rate: f.rate === "" ? null : Number(f.rate), minQty: f.minQty === "" ? null : Number(f.minQty), ...(!item && f.also && unitKind(f.unit) && { alsoItem: true }), ...(!item && Number(f.oq) > 0 && { opening: { qty: Number(f.oq), amount: Number(f.oa) || 0 } }) };
+      const r = await api(item ? "/stock-items/" + item.id : "/stock-items", { method: item ? "PATCH" : "POST", body }); toast(item ? "Stock item updated" : r.itemAdded ? "Stock item added. It is also in your Items list." : "Stock item added"); onDone(); } catch (x) { toast(x.message, "err"); } setBusy(false); };
   return <Modal title={item ? "Edit stock item" : "Add a stock item"} onClose={onClose}><form onSubmit={save}>
     <Field label="Which stock is it?"><select value={f.category} onChange={(e) => set("category", e.target.value)}>{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
     <Field label="Name or variety" hint="Write it yourself. For example: Pink, White, Dream, 3 inch core, Printed wrapper."><input value={f.name} onChange={(e) => set("name", e.target.value)} required autoFocus /></Field>
     <div className="two"><Field label="Unit"><input list="stock-units" value={f.unit} onChange={(e) => set("unit", e.target.value)} placeholder="kg, pcs, roll…" /></Field><Field label="Usual rate per unit (Rs, optional)"><input type="number" min="0" step="0.01" inputMode="decimal" value={f.rate} onChange={(e) => set("rate", e.target.value)} /></Field></div>
     <Field label="Tell me when it is low (optional)" hint="When the quantity falls to this number or less, the item shows as Low stock."><input type="number" min="0" step="0.001" inputMode="decimal" value={f.minQty} onChange={(e) => set("minQty", e.target.value)} /></Field>
     {!item && <div className="two"><Field label="Stock already in hand (optional)"><input type="number" min="0" step="0.001" inputMode="decimal" value={f.oq} onChange={(e) => set("oq", e.target.value)} placeholder="Quantity" /></Field><Field label="What it cost in total (Rs)"><input type="number" min="0" step="0.01" inputMode="decimal" value={f.oa} onChange={(e) => set("oa", e.target.value)} disabled={!(Number(f.oq) > 0)} /></Field></div>}
+    {!item && unitKind(f.unit) && <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", margin: "4px 0 12px" }}><input type="checkbox" checked={f.also} onChange={(e) => set("also", e.target.checked)} /><span>Also add it to the Items list <small style={{ color: "var(--muted)" }}>(as “{itemNameFor(f.category, f.name.trim() || "…")}”, so you can buy it in Purchases)</small></span></label>}
     <UnitList /><footer><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button className="btn" disabled={busy}>{item ? "Save changes" : "Add item"}</button></footer></form></Modal>;
 }
 
