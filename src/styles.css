@@ -151,3 +151,12 @@ details.more{padding:0 18px 12px}details.more summary{cursor:pointer;color:var(-
  .plist li .rowfull>a{flex:1 1 100%;padding:14px 16px 6px}
  .plist li .rowfull .rowact{padding:0 16px 12px;flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
 }
+
+/* amounts and totals stay on one line; messages use the width they need */
+.amt,.sum b{white-space:nowrap}
+.toast{width:max-content;max-width:calc(100vw - 32px)}
+@media (max-width:820px){.pagehead .actions .btn{flex:1 1 140px}}
+.irow .ask em{display:none}
+@media (max-width:820px){.irow.h{display:none}.irow{min-width:0;grid-template-columns:1fr 1fr}.irow>span:first-child,.irow input[aria-label="Details"]{grid-column:1/-1}.irow input{min-width:0;width:100%}
+.irow .ask{display:flex;gap:8px;align-items:center}.irow .ask input{width:auto;margin:0}.irow .ask em{display:inline;font-style:normal;font-size:13px}.irow>.icon{justify-self:end}}
+@media (max-width:420px){.stmt strong{font-size:30px}}

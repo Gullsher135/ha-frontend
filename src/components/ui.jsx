@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 const T = createContext(() => {}); export const useToast = () => useContext(T);
 export function ToastProvider({ children }) {
@@ -8,8 +8,9 @@ export function ToastProvider({ children }) {
   return <T.Provider value={show}>{children}{t && <div key={t.k} className={"toast " + t.kind} role="status">{t.msg}</div>}</T.Provider>;
 }
 export function Modal({ title, onClose, children, wide }) {
-  useEffect(() => { const f = (e) => e.key === "Escape" && onClose(); document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f); }, [onClose]);
-  return <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+  const ref = useRef(null);
+  useEffect(() => { const f = (e) => { if (e.key !== "Escape") return; const all = document.querySelectorAll(".scrim"); if (all[all.length - 1] === ref.current) { e.stopImmediatePropagation(); onClose(); } }; document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f); }, [onClose]);
+  return <div ref={ref} className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
     <div className={"sheet" + (wide ? " wide" : "")} role="dialog" aria-modal="true" aria-label={title}>
       <header><h2>{title}</h2><button className="icon" onClick={onClose} aria-label="Close"><X size={20} /></button></header>{children}
     </div></div>;
