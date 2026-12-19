@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"; import { Link, useParams, useNavigate } from "react-router-dom"; import { ArrowLeftRight, ChevronLeft, Phone, Undo2, BookOpen, FilePlus, Banknote, ShoppingCart } from "lucide-react";
 import { api } from "../api.js"; import { num, rs, fdate, tone, todayPK, monthStart, daysAgo, KIND } from "../format.js"; import { useAuth } from "../auth.jsx";
-import { Modal, Field, Loading, Empty, useToast } from "../components/ui.jsx"; import { PartyForm, ResignDialog, useAccountActions } from "./Parties.jsx"; import { PayForm } from "./Payments.jsx"; import { PurchaseForm } from "./Purchases.jsx";
+import { Modal, Field, Loading, Empty, useToast } from "../components/ui.jsx"; import { PartyForm, ResignDialog, useAccountActions } from "./Parties.jsx"; import { PayForm } from "./Payments.jsx"; import { Num } from "../components/Motion.jsx"; import { PurchaseForm } from "./Purchases.jsx";
 const REV = ["opening", "transfer_out", "transfer_in", "adjustment", "advance", "installment", "salary_deduction"];
 function Transfer({ party, onClose, onDone }) {
   const toast = useToast(); const [all, setAll] = useState([]); const [f, setF] = useState({ from: party.id, to: "", amount: "", date: todayPK(), note: "" }); const [busy, setBusy] = useState(false);
@@ -55,7 +55,7 @@ export default function Ledger() {
     {p.category === "worker" && p.employment === "resigned" && p.active && <div className="alert static">Resigned on {fdate(p.resignedOn || "1970-01-01")}{p.resignNote && ` (${p.resignNote})`}. {c.direction === "settled" ? "The balance is settled. You can close this account." : "Settle the balance, then close the account."}</div>}
     {p.category !== "trade" && <p className="note">This account is kept out of profit and loss.{p.notes && " " + p.notes}</p>}
     <section className={"stmt " + t}>
-      <div><span>{c.direction === "settled" ? "All settled" : c.direction === "party_owes_us" && p.category === "worker" ? "To deduct at salary time" : c.direction === "party_owes_us" ? `${p.name} owes you` : `You owe ${p.name}`}</span><strong>{c.direction === "settled" ? "Rs 0" : rs(c.balance)}</strong>
+      <div><span>{c.direction === "settled" ? "All settled" : c.direction === "party_owes_us" && p.category === "worker" ? "To deduct at salary time" : c.direction === "party_owes_us" ? `${p.name} owes you` : `You owe ${p.name}`}</span><strong>{c.direction === "settled" ? "Rs 0" : <Num v={c.balance} f={rs} />}</strong>
         <small>{d.opening.balance > 0 && r.from ? `Before ${fdate(r.from)}: ${d.opening.direction === "party_owes_us" ? "owed you" : "you owed"} ${rs(d.opening.balance)}` : "Closing balance for the dates shown"}</small></div>
     </section>
     <div className="filters"><div className="chips">{chip("All time", "", "")}{chip("This month", monthStart(), "")}{chip("Last 30 days", daysAgo(30), "")}</div>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"; import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom"; import { Plus, Trash2, ChevronLeft } from "lucide-react";
-import { api } from "../api.js"; import { num, rs, todayPK, PAY_MODES } from "../format.js"; import { paisa, priceLine } from "../calc.js"; import { useAuth } from "../auth.jsx"; import { Field, Loading, useToast } from "../components/ui.jsx"; import { ItemOptions } from "../components/ItemOptions.jsx";
+import { api } from "../api.js"; import { num, rs, todayPK, PAY_MODES } from "../format.js"; import { paisa, priceLine } from "../calc.js"; import { useAuth } from "../auth.jsx"; import { Field, Loading, useToast } from "../components/ui.jsx"; import { ItemOptions } from "../components/ItemOptions.jsx"; import { ItemForm } from "./Items.jsx";
 const MODES = PAY_MODES; const blank = () => ({ item: "", unit: "", qty: "", rateOverride: "" });
 export default function NewInvoice() {
-  const { id: editId } = useParams(); const [sp] = useSearchParams(); const { isOwner } = useAuth(); const toast = useToast(); const nav = useNavigate(); const [orig, setOrig] = useState(null); const [cs, setCs] = useState(null); const [items, setItems] = useState([]); const [rates, setRates] = useState(new Map()); const [busy, setBusy] = useState(false);
+  const { id: editId } = useParams(); const [sp] = useSearchParams(); const { isOwner } = useAuth(); const toast = useToast(); const nav = useNavigate(); const [orig, setOrig] = useState(null); const [cs, setCs] = useState(null); const [items, setItems] = useState([]); const [newFor, setNewFor] = useState(null); const [rates, setRates] = useState(new Map()); const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ customer: "", date: todayPK(), lines: [blank()], transport: "", received: "", mode: "cash", by: "", note: "" });
   useEffect(() => { Promise.all([api("/parties?for=invoice&active=true"), api("/items?active=all"), editId ? api("/invoices/" + editId) : null]).then(([c, i, inv]) => { setCs(c); setItems(i); const pre = sp.get("customer"); if (!inv && pre && c.some((x) => x.id === pre)) setF((x) => ({ ...x, customer: pre }));
     if (inv) { setOrig(inv); setF({ customer: inv.customer.id, date: inv.date, note: inv.note || "", transport: inv.transport ? String(inv.transport) : "", received: inv.received ? String(inv.received) : "", mode: inv.receivedMode === "meezan" ? "bank" : inv.receivedMode || "cash", by: inv.receivedBy || "",
@@ -27,7 +27,7 @@ export default function NewInvoice() {
         <Field label="Date"><input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} required /></Field></div>
         {cust && <p className="note">{cust.net > 0 ? `${cust.name} owes you ${rs(cust.net)} before this invoice.` : cust.net < 0 ? `You owe ${cust.name} ${rs(-cust.net)} before this invoice.` : `${cust.name} has no balance before this invoice.`}</p>}</div>
       <div className="card2">{f.lines.map((l, i) => { const it = item(l.item), p = priced[i]; return <div key={i} className="iline">
-        <select aria-label="Item" value={l.item} onChange={(e) => { const x = item(e.target.value); setLine(i, { item: e.target.value, unit: x ? x.unit : "", rateOverride: "" }); }} required={i === 0}><option value="">Choose an item</option><ItemOptions items={items.filter((x) => x.active || x._id === l.item)} /></select>
+        <select aria-label="Item" value={l.item} onChange={(e) => { if (e.target.value === "__new__") return setNewFor(i); const x = item(e.target.value); setLine(i, { item: e.target.value, unit: x ? x.unit : "", rateOverride: "" }); }} required={i === 0}><option value="">Choose an item</option><option value="__new__">+ Add a new item…</option><ItemOptions items={items.filter((x) => x.active || x._id === l.item)} /></select>
         <div className="qrow"><input aria-label="Quantity" type="number" min="0" step={l.unit === "kg" ? "0.001" : "1"} inputMode="decimal" placeholder="Qty" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} required={!!l.item} />
           {it && (units(it).length > 1 ? <select aria-label="Unit" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value, rateOverride: "" })}>{units(it).map((u) => <option key={u} value={u}>{u === "piece" ? "pieces" : u + "s"}</option>)}</select> : <span className="unit">{l.unit === "piece" ? "pieces" : l.unit === "kg" ? "kg" : "cartons"}</span>)}</div>
         {it && <div className="rinfo">{p.rate == null ? <span className="warn">No rate. Owner must approve.</span> : <span>Rs {num(p.rate / 100)} per {l.unit}{l.unit === "carton" && it.pcsPerCarton && l.qty ? ` · ${num(l.qty * it.pcsPerCarton)} pcs` : ""}</span>}
@@ -44,5 +44,7 @@ export default function NewInvoice() {
         <div><span>Old balance</span><b>{num(old / 100)}{old < 0 && " Cr"}</b></div>{rec > 0 && <div><span>Received</span><b>−{num(rec / 100)}</b></div>}
         <div className="net"><span>{after < 0 ? "Credit balance" : "Balance due"}</span><b>{rs(Math.abs(after) / 100)}</b></div></>}</div>
       <button className="btn big" disabled={busy || !f.customer || !filled.length || (!missing && total <= 0)}>{busy ? "Saving…" : editId ? "Save changes" : missing ? "Save as pending" : "Save invoice"}</button>
-    </form></>;
+    </form>
+    {/* outside the invoice form on purpose: a form inside a form would submit the invoice. The lines already typed stay as they are. */}
+    {newFor !== null && <ItemForm onClose={() => setNewFor(null)} onDone={(it) => { setItems((x) => [...x, it]); setLine(newFor, { item: it._id, unit: it.unit, rateOverride: "" }); setNewFor(null); }} />}</>;
 }

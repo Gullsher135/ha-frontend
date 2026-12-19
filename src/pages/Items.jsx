@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react"; import { Plus, Pencil } from "lucide-react";
 import { api } from "../api.js"; import { Modal, Field, Empty, Loading, useToast } from "../components/ui.jsx";
 const KINDS = { product: "Finished product", b_grade: "B-grade goods", waste: "Waste", raw: "Raw material", other: "Other" };
-function Form({ item, onClose, onDone }) {
-  const toast = useToast(); const [f, setF] = useState(item || { name: "", unit: "carton", pcsPerCarton: "", kind: "product" }); const [busy, setBusy] = useState(false); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+export function ItemForm({ item, presetName, onClose, onDone }) {
+  const toast = useToast(); const [f, setF] = useState(item || { name: presetName || "", unit: "carton", pcsPerCarton: "", kind: "product" }); const [busy, setBusy] = useState(false); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const save = async (e) => { e.preventDefault(); setBusy(true);
     try { const body = { name: f.name, unit: f.unit, kind: f.kind, ...(f.unit === "carton" && { pcsPerCarton: Number(f.pcsPerCarton) }) };
-      await api(item ? "/items/" + item._id : "/items", { method: item ? "PATCH" : "POST", body }); toast(item ? "Item updated" : "Item added"); onDone(); } catch (x) { toast(x.message, "err"); } setBusy(false); };
+      const saved = await api(item ? "/items/" + item._id : "/items", { method: item ? "PATCH" : "POST", body }); toast(item ? "Item updated" : "Item added"); onDone(saved); } catch (x) { toast(x.message, "err"); } setBusy(false); };
   return <Modal title={item ? "Edit item" : "Add an item"} onClose={onClose}><form onSubmit={save}>
     <Field label="Item name"><input value={f.name} onChange={(e) => set("name", e.target.value)} required autoFocus /></Field>
     <Field label="Sold or counted in"><select value={f.unit} onChange={(e) => set("unit", e.target.value)}><option value="carton">Carton</option><option value="kg">Kg</option><option value="piece">Piece</option></select></Field>
@@ -23,6 +23,6 @@ export default function Items() {
     {rows.length === 0 ? <Empty title="No items yet" text="Add the items you buy and sell. You can change them later." /> :
       <>{["raw", "product", "b_grade", "waste", "other"].map((k) => { const g = rows.filter((i) => (i.kind || "product") === k); return g.length ? <div key={k}><h3 style={{ margin: "18px 0 6px" }}>{{ raw: "Raw material", product: "Finished products", b_grade: "B-grade goods", waste: "Waste", other: "Other" }[k]}</h3><ul className="plist">{g.map((i) => <li key={i._id} className={i.active ? "" : "off"}><div className="rowflex"><div><b>{i.name}</b><small>{KINDS[i.kind]} · {i.unit === "carton" ? `Carton of ${i.pcsPerCarton}` : i.unit === "kg" ? "Per kg" : "Per piece"}{!i.active && " · Hidden"}</small></div>
         <div className="rowact"><button className="icon" onClick={() => setEdit(i)} aria-label={"Edit " + i.name}><Pencil size={17} /></button><button className="btn ghost sm" onClick={() => toggle(i)}>{i.active ? "Hide" : "Show"}</button></div></div></li>)}</ul></div> : null; })}</>}
-    {edit && <Form item={edit._id ? edit : null} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load(); }} />}
+    {edit && <ItemForm item={edit._id ? edit : null} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load(); }} />}
   </>;
 }
